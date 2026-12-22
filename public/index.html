@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日文朗读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1a1a1a,#f0ede8);--mute:light-dark(#6b6b6b,#a8a39b);--line:light-dark(#e4e1dc,#2e2c2a);--red:#d7372b;--soft:light-dark(#fbeceb,#3a1d1a);--card:light-dark(#faf8f5,#1b1a19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:28px 20px 24px}
+header div{max-width:1100px;margin:auto;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 0;opacity:.9}
+header .kana{font-family:"Zen Kaku Gothic New",sans-serif;font-size:clamp(40px,9vw,80px);line-height:1;opacity:.25;font-weight:700}
+</style>
+<header><div><div><h1>日文朗读</h1><p>粘贴日文，点「朗读」即可。逐句高亮，可调语速和声音。</p></div><span class="kana" aria-hidden="true">よむ</span></div></header>
+
+<style>
+main{max-width:1100px;margin:auto;padding:20px 16px 48px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+textarea{display:block;width:100%;min-height:260px;border:0;background:transparent;padding:16px;font-size:18px;line-height:1.8;resize:vertical;font-family:"Noto Sans JP",sans-serif}
+textarea:focus-visible{outline-offset:-3px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;border-top:1px solid var(--line)}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;padding:0 26px}
+.btn:disabled{opacity:.45;cursor:default}
+.count{margin-left:auto;color:var(--mute);font-size:14px}
+.read{padding:16px;font-size:19px;line-height:2.3;min-height:120px}
+ruby{ruby-position:over}rt{font-size:.5em;color:var(--red);font-weight:400;letter-spacing:0}
+.read span{border-radius:4px;cursor:pointer;padding:1px 2px;transition:background .15s}
+.read span:hover{background:var(--line)}
+.read span.on{background:var(--soft);color:var(--red);box-shadow:inset 0 -2px 0 var(--red)}
+.read .empty{color:var(--mute);font-size:15px;cursor:default}
+.read .empty:hover{background:none}
+h2{font-size:20px;margin:0 0 10px}
+.lbl{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.lbl b{color:var(--ink);font-weight:500;float:right}
+select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.side{padding:18px}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.warn{background:var(--soft);color:var(--red);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px;display:none}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.samples .btn{min-height:40px;font-size:14px;padding:0 14px}
+.tr{margin-bottom:22px}
+.tr textarea{min-height:110px;font-size:17px}
+.tr select{width:auto;min-height:44px}
+.out{display:none;border-top:1px solid var(--line);padding:16px;background:var(--bg)}
+.out .ja{font-size:22px;line-height:1.7;font-weight:500}
+.out .kana{color:var(--mute);margin-top:6px;font-size:15px}
+.out .ro{color:var(--red);margin-top:2px;font-size:15px;font-style:italic}
+.out .bar{border:0;padding:12px 0 0}
+.msg{color:var(--mute);font-size:14px;padding:0 12px 12px;display:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<main>
+  <section>
+    <h2>中文 → 日文</h2>
+    <div class="box tr" id="trBox">
+      <textarea id="zh" lang="zh" placeholder="输入中文，例如：请问这附近有便利店吗？"></textarea>
+      <div class="bar">
+        <button class="btn main" id="trBtn">翻译</button>
+      </div>
+      <div class="msg" id="trMsg"></div>
+      <div class="out" id="out">
+        <div class="ja" id="outJa" lang="ja"></div>
+        <div class="kana" id="outKana" lang="ja"></div>
+        <div class="ro" id="outRo"></div>
+        <div class="bar">
+          <button class="btn main" id="outPlay">▶ 朗读译文</button>
+          <button class="btn" id="outUse">放入下方朗读框</button>
+          <button class="btn" id="outCopy">复制日文</button>
+          <button class="btn" id="outStar">☆ 收藏</button>
+        </div>
+      </div>
+    </div>
+    <h2>日文朗读</h2>
+    <div class="box">
+      <textarea id="txt" lang="ja" placeholder="ここに日本語を入力または貼り付けてください…"></textarea>
+      <div class="bar">
+        <button class="btn main" id="play">▶ 朗读</button>
+        <button class="btn" id="pause" disabled>暂停</button>
+        <button class="btn" id="stop" disabled>停止</button>
+        <button class="btn" id="clear">清空</button>
+        <button class="btn" id="selWord" title="先在上面或下面选中一个词">＋ 选中词进生词本</button>
+        <span class="count" id="count">0 字</span>
+      </div>
+    </div>
+    <h2 style="margin-top:22px">逐句跟读</h2>
+    <div class="box"><div class="read" id="read" lang="ja"></div></div>
+    <p class="note">点击任意一句只朗读那一句；点句子后面的 ☆ 收藏这句。用鼠标选中一个词，再点「＋ 选中词进生词本」。</p>
+  </section>
+
+  <aside class="box side">
+    <h2>设置</h2>
+    <label class="lbl" for="voice">声音</label>
+    <select id="voice"></select>
+    <div class="warn" id="warn">没找到日语声音。Windows 可在「设置 → 时间和语言 → 语音」添加日语语音包；或用 Chrome / Edge 打开（自带在线日语声音）。</div>
+    <label class="lbl" for="rate">语速 <b id="rateV">1.0×</b></label>
+    <input type="range" id="rate" min="0.5" max="1.8" step="0.1" value="1">
+    <label class="lbl" for="pitch">音调 <b id="pitchV">1.0</b></label>
+    <input type="range" id="pitch" min="0.5" max="1.5" step="0.1" value="1">
+    <label class="chk"><input type="checkbox" id="loop"> 循环朗读</label>
+    <label class="chk"><input type="checkbox" id="gap"> 每句之后停顿（方便跟读）</label>
+    <label class="chk"><input type="checkbox" id="ruby"> 汉字上方显示读音</label>
+    <p class="note" id="rubyMsg" style="margin:0"></p>
+    <label class="lbl">试听例句</label>
+    <div class="samples" id="samples"></div>
+    <p class="note">声音由你的浏览器和系统提供，不同电脑上可选的声音不一样。Edge 浏览器的「Nanami / Keita (Online)」声音最自然。翻译由 MyMemory 免费提供，每天有额度上限。</p>
+  </aside>
+</main>
+
+<style>
+.nb{max-width:1100px;margin:0 auto;padding:0 16px 56px}
+.nbhead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:3px solid var(--red);padding-top:18px;margin-bottom:12px}
+.nbhead h2{font-size:clamp(26px,4vw,34px);margin:0}
+.tabs{display:flex;gap:6px}
+.tab{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1 1 220px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px}
+.state{font-size:13px;color:var(--mute);margin:-4px 0 12px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.list.s{grid-template-columns:minmax(0,1fr)}
+.item{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.item.on{border-color:var(--red);box-shadow:0 0 0 2px var(--soft)}
+.item .ja{font-size:22px;font-weight:500;line-height:1.5}
+.list.s .item .ja{font-size:19px}
+.item .kana{color:var(--mute);font-size:14px}
+.item .ro{color:var(--red);font-size:14px;font-style:italic}
+.item .zh{margin-top:4px;font-size:15px}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.item .acts .btn{min-height:38px;padding:0 12px;font-size:14px}
+.nbempty{color:var(--mute);padding:24px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.read .st{border:0;background:none;color:var(--mute);cursor:pointer;font-size:17px;padding:0 6px;min-width:32px;min-height:32px;vertical-align:baseline}
+.read .st:hover,.read .st.done{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:999px;display:none;align-items:center;gap:12px;font-size:15px;z-index:9;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:var(--red);font-weight:700;cursor:pointer;min-height:32px;font-size:15px}
+</style>
+<section class="nb">
+  <div class="nbhead">
+    <h2>我的本子</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabW" aria-selected="true">生词本 <span id="nW">0</span></button>
+      <button class="tab" role="tab" id="tabS" aria-selected="false">收藏句子 <span id="nS">0</span></button>
+    </div>
+  </div>
+  <div class="tools">
+    <input id="addIn" lang="ja" placeholder="输入日文单词（或中文词），自动查读音和意思">
+    <button class="btn main" id="addBtn">＋ 添加</button>
+    <input id="find" placeholder="搜索…" style="flex:0 1 180px">
+    <button class="btn" id="playAll">▶ 全部朗读</button>
+  </div>
+  <p class="state" id="nbState">正在连接…</p>
+  <div class="list" id="list"></div>
+</section>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">撤销</button></div>
+
+<script src="/lib/kuromoji.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=window.speechSynthesis;
+const txt=$('txt'),read=$('read'),voiceSel=$('voice');
+const samples=[
+ ['自我介绍','はじめまして。私は田中と申します。東京に住んでいます。どうぞよろしくお願いします。'],
+ ['餐厅点餐','すみません、メニューをください。このラーメンを一つお願いします。お会計はカードでもいいですか？'],
+ ['商务邮件','いつもお世話になっております。先日のお打ち合わせ、誠にありがとうございました。資料を添付いたしましたので、ご確認のほどよろしくお願いいたします。'],
+ ['问路','駅はどこですか？まっすぐ行って、二つ目の信号を右に曲がってください。']
+];
+$('samples').innerHTML=samples.map((s,i)=>`<button class="btn" data-i="${i}">${s[0]}</button>`).join('');
+$('samples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();txt.value=samples[b.dataset.i][1];update();play();});
+
+let voices=[],sents=[],idx=0,playing=false,paused=false,single=false,timer=null;
+
+function loadVoices(){
+  if(!S){$('warn').textContent='这个浏览器不支持语音朗读，请用 Chrome、Edge 或 Safari。';$('warn').style.display='block';return;}
+  const all=S.getVoices();
+  voices=all.filter(v=>/^ja/i.test(v.lang));
+  const saved=(()=>{try{return localStorage.getItem('jp-voice')}catch(e){return null}})();
+  voices.sort((a,b)=>(/online|natural/i.test(b.name)-/online|natural/i.test(a.name)));
+  voiceSel.innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${v.name.replace(/[<>&]/g,'')}</option>`).join(''):'<option>（默认声音）</option>';
+  const si=voices.findIndex(v=>v.name===saved);if(si>=0)voiceSel.value=si;
+  $('warn').style.display=(all.length&&!voices.length)?'block':'none';
+}
+if(S){loadVoices();S.onvoiceschanged=loadVoices;}
+voiceSel.addEventListener('change',()=>{try{localStorage.setItem('jp-voice',voices[voiceSel.value]?.name||'')}catch(e){}});
+
+function split(t){
+  const out=[];
+  t.split(/\n+/).forEach(line=>{
+    const parts=line.match(/[^。！？!?．]+[。！？!?．」』）)]*|[。！？!?．]+/g)||[];
+    parts.forEach(p=>{if(p.trim())out.push(p)});
+  });
+  return out;
+}
+const RK='jp-ruby';let rubyOn=false,rubyBusy=false,rubyT=null;
+const rubyCache=new Map();
+const hasKanji=s=>/[\u4e00-\u9fff\u3400-\u4dbf々〆ヶ]/.test(s);
+function rubyHTML(s){
+  const g=rubyOn&&rubyCache.get(s);
+  if(!g)return esc(s);
+  return g.map(x=>x.r?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join('');
+}
+function saveRuby(){}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function update(){
+  sents=split(txt.value);
+  $('count').textContent=txt.value.replace(/\s/g,'').length+' 字';
+  read.innerHTML=sents.length?sents.map((s,i)=>`<span data-i="${i}">${rubyHTML(s)}</span><button class="st" data-s="${i}" aria-label="收藏这句">☆</button>`).join(''):'<span class="empty">输入日文后，句子会显示在这里。</span>';
+  if(typeof needRuby==='function')needRuby();
+}
+function mark(i){read.querySelectorAll('span.on').forEach(s=>s.classList.remove('on'));const el=read.querySelector(`span[data-i="${i}"]`);if(el){el.classList.add('on');el.scrollIntoView({block:'nearest',behavior:'smooth'});}}
+function ui(){$('play').textContent=playing?'▶ 从头朗读':'▶ 朗读';$('pause').disabled=!playing;$('stop').disabled=!playing;$('pause').textContent=paused?'继续':'暂停';}
+
+function speak(i){
+  if(!playing)return;
+  if(i>=sents.length){
+    if($('loop').checked&&!single){idx=0;return speak(0);}
+    return stop();
+  }
+  idx=i;mark(i);
+  const u=new SpeechSynthesisUtterance(sents[i]);
+  u.lang='ja-JP';
+  const v=voices[voiceSel.value];if(v)u.voice=v;
+  u.rate=+$('rate').value;u.pitch=+$('pitch').value;
+  u.onend=()=>{
+    if(!playing)return;
+    if(single){return $('loop').checked?speak(i):stop();}
+    const wait=$('gap').checked?Math.max(1200,sents[i].length*220/ +$('rate').value):0;
+    timer=setTimeout(()=>speak(i+1),wait);
+  };
+  u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')stop();};
+  S.speak(u);
+}
+function play(from=0,one=false){
+  if(!S)return;
+  update();if(!sents.length){txt.focus();return;}
+  S.cancel();clearTimeout(timer);
+  playing=true;paused=false;single=one;ui();
+  setTimeout(()=>speak(from),60);
+}
+function stop(){playing=false;paused=false;clearTimeout(timer);if(S)S.cancel();mark(-1);markItem(null);ui();}
+function markItem(id){document.querySelectorAll('.item.on').forEach(x=>x.classList.remove('on'));if(id){const el=document.querySelector(`.item[data-id="${CSS.escape(id)}"]`);if(el){el.classList.add('on');el.scrollIntoView({block:'nearest',behavior:'smooth'});}}}
+function mkU(t){const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';const v=voices[voiceSel.value];if(v)u.voice=v;u.rate=+$('rate').value;u.pitch=+$('pitch').value;return u;}
+function sayList(items){
+  if(!S||!items.length)return;
+  stop();playing=true;single=true;ui();
+  const step=i=>{
+    if(!playing)return;
+    if(i>=items.length)return stop();
+    markItem(items[i].id);
+    const u=mkU(items[i].ja);
+    u.onend=()=>{if(playing)timer=setTimeout(()=>step(i+1),items.length>1?($('gap').checked?1800:500):0);};
+    u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')stop();};
+    S.speak(u);
+  };
+  setTimeout(()=>step(0),60);
+}
+
+$('play').addEventListener('click',()=>play(0));
+$('stop').addEventListener('click',stop);
+$('pause').addEventListener('click',()=>{if(!playing)return;if(paused){S.resume();paused=false;}else{S.pause();paused=true;}ui();});
+$('clear').addEventListener('click',()=>{stop();txt.value='';update();txt.focus();});
+read.addEventListener('click',e=>{
+  const st=e.target.closest('button.st');
+  if(st){const s=sents[+st.dataset.s]?.trim();if(s){addItem('sents',{ja:s},true);st.textContent='★';st.classList.add('done');}return;}
+  const s=e.target.closest('span[data-i]');if(s)play(+s.dataset.i,true);
+});
+txt.addEventListener('input',()=>{if(!playing)update();});
+$('rate').addEventListener('input',e=>$('rateV').textContent=(+e.target.value).toFixed(1)+'×');
+$('pitch').addEventListener('input',e=>$('pitchV').textContent=(+e.target.value).toFixed(1));
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();play(0);}});
+// keep Chrome from stalling on long sessions
+setInterval(()=>{if(playing&&!paused&&S.speaking){S.pause();S.resume();}},10000);
+
+// ---- 免费引擎：kuromoji 分词注音 + MyMemory 翻译 ----
+let tkP=null;
+function tokenizer(){
+  if(!tkP)tkP=new Promise((res,rej)=>{
+    if(!window.kuromoji)return rej(new Error('kuromoji 未加载'));
+    kuromoji.builder({dicPath:'/dict/'}).build((e,t)=>e?rej(e):res(t));
+  });
+  return tkP;
+}
+const k2h=s=>s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const hasKana=s=>/[\u3040-\u30ff]/.test(s);
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function align(sf,rd){
+  const runs=sf.match(/[\u4e00-\u9fff\u3400-\u4dbf々〆ヶ]+|[^\u4e00-\u9fff\u3400-\u4dbf々〆ヶ]+/g)||[sf];
+  if(runs.length===1)return[{t:sf,r:rd}];
+  const m=rd.match(new RegExp('^'+runs.map(r=>hasKanji(r)?'(.+?)':'('+escRe(k2h(r))+')').join('')+'$'));
+  if(!m)return[{t:sf,r:rd}];
+  return runs.map((r,i)=>({t:r,r:hasKanji(r)?m[i+1]:''}));
+}
+function rubySegs(tk,s){
+  const out=[];
+  for(const t of tk.tokenize(s)){
+    const sf=t.surface_form,rd=t.reading&&t.reading!=='*'?k2h(t.reading):'';
+    if(!hasKanji(sf)||!rd)out.push({t:sf,r:''});else out.push(...align(sf,rd));
+  }
+  return out;
+}
+const RO={あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',さ:'sa',し:'shi',す:'su',せ:'se',そ:'so',た:'ta',ち:'chi',つ:'tsu',て:'te',と:'to',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu',へ:'he',ほ:'ho',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',ゐ:'i',ゑ:'e',を:'o',ん:'n',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',ざ:'za',じ:'ji',ず:'zu',ぜ:'ze',ぞ:'zo',だ:'da',ぢ:'ji',づ:'zu',で:'de',ど:'do',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po',ぁ:'a',ぃ:'i',ぅ:'u',ぇ:'e',ぉ:'o',ゔ:'vu','。':'.','、':',','！':'!','？':'?','「':'"','」':'"','　':' '};
+function kanaRomaji(h){
+  let o='';
+  for(let i=0;i<h.length;i++){
+    const c=h[i],n=h[i+1];
+    if(c==='っ'){const nx=kanaRomaji(n||'');o+=nx?(nx.startsWith('ch')?'t':nx[0]):'';continue;}
+    if(c==='ー'){o+=o.slice(-1);continue;}
+    if(n&&'ゃゅょ'.includes(n)&&RO[c]){const b=RO[c],y={ゃ:'a',ゅ:'u',ょ:'o'}[n];o+=(/^(shi|chi|ji)$/.test(b)?b.slice(0,-1):b.slice(0,-1)+'y')+y;i++;continue;}
+    if(c==='ん'&&n&&'あいうえおやゆよ'.includes(n)){o+="n'";continue;}
+    o+=RO[c]??c;
+  }
+  return o;
+}
+async function reading(s){
+  const tk=await tokenizer(),toks=tk.tokenize(s);
+  const kana=toks.map(t=>k2h(t.reading&&t.reading!=='*'?t.reading:t.surface_form)).join('');
+  const romaji=toks.map(t=>{
+    const r=kanaRomaji(k2h(t.reading&&t.reading!=='*'?t.reading:t.surface_form));
+    // 助词按发音写
+    if(t.pos==='助詞'&&t.surface_form==='は')return'wa';
+    if(t.pos==='助詞'&&t.surface_form==='へ')return'e';
+    return r;
+  }).join(' ').replace(/ ([.,!?"])/g,'$1').replace(/\s+/g,' ').trim();
+  return{kana,romaji,toks};
+}
+async function mt(text,pair){
+  const r=await fetch('/api/translate?'+new URLSearchParams({q:text,langpair:pair}));
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok||!j.text)throw new Error(j.error||'翻译失败，请再试一次。');
+  return j.text;
+}
+
+// ---- 中日翻译 ----
+const zh=$('zh'),trBtn=$('trBtn'),trMsg=$('trMsg'),out=$('out');
+let lastJa='',busy=false,lastTr=null;
+function msg(t){trMsg.textContent=t;trMsg.style.display=t?'block':'none';}
+async function translate(){
+  const src=zh.value.trim();
+  if(!src){zh.focus();return;}
+  if(busy)return;
+  busy=true;trBtn.disabled=true;trBtn.innerHTML='<span class="spin"></span>翻译中';msg('');
+  try{
+    lastJa=(await mt(src,'zh-CN|ja')).trim();
+    const r=await reading(lastJa).catch(()=>({kana:'',romaji:''}));
+    $('outJa').innerHTML=rubyHTML(lastJa);
+    $('outKana').textContent=r.kana;
+    $('outRo').textContent=r.romaji;
+    lastTr={ja:lastJa,kana:r.kana,romaji:r.romaji,zh:src};
+    $('outStar').textContent='☆ 收藏';
+    out.style.display='block';
+    needRuby();
+  }catch(e){msg(e.message||'翻译失败，请再试一次。');}
+  finally{busy=false;trBtn.disabled=false;trBtn.textContent='翻译';}
+}
+trBtn.addEventListener('click',translate);
+zh.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.stopPropagation();translate();}});
+$('outUse').addEventListener('click',()=>{stop();txt.value=lastJa;update();txt.scrollIntoView({block:'center',behavior:'smooth'});});
+$('outPlay').addEventListener('click',()=>{stop();txt.value=lastJa;update();play(0);});
+$('outCopy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(lastJa);e.target.textContent='已复制';}catch(_){e.target.textContent='复制失败';}setTimeout(()=>e.target.textContent='复制日文',1500);});
+
+// ---- 我的本子：生词本 / 收藏句子 ----
+const NB={words:[],sents:[]};
+let tab='words',mode='local',cols=null;
+const LK='jp-nb';
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');NB.words=Array.isArray(d.words)?d.words:[];NB.sents=Array.isArray(d.sents)?d.sents:[];}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(NB));}catch(e){}}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function state(t){$('nbState').textContent=t;}
+
+async function putItem(kind,item){
+  if(mode==='db'){await cols[kind].doc(item.id).set(item);}
+  else{const a=NB[kind],i=a.findIndex(x=>x.id===item.id);if(i>=0)a[i]=item;else a.push(item);saveLocal();render();}
+}
+async function delItem(kind,id){
+  if(mode==='db'){await cols[kind].doc(id).delete();}
+  else{NB[kind]=NB[kind].filter(x=>x.id!==id);saveLocal();render();}
+}
+async function enrich(text,kind){
+  let ja=text,zhT='';
+  let isJa=hasKana(text);
+  if(!isJa&&kind==='words'){
+    // 没有假名的词：如果整个词能被日语词典认出，就当作日语
+    try{const tk=await tokenizer(),t=tk.tokenize(text);isJa=t.length<=2&&t.every(x=>x.word_type==='KNOWN');}catch(e){}
+  }
+  if(isJa){zhT=await mt(text,'ja|zh-CN').catch(()=>'');}
+  else{ja=(await mt(text,'zh-CN|ja')).trim();zhT=text;}
+  const r=await reading(ja);
+  return{ja,kana:r.kana,romaji:r.romaji,zh:zhT};
+}
+async function addItem(kind,base,needEnrich){
+  const item={id:newId(),ja:base.ja,kana:base.kana||'',romaji:base.romaji||'',zh:base.zh||'',t:Date.now()};
+  if(needEnrich)item.zh='查询读音和意思中…';
+  try{await putItem(kind,item);}catch(e){toast(e?.code==='quota_exceeded'?'本子已满，删掉一些再加':'保存失败，请再试一次');return;}
+  toast(kind==='words'?'已加入生词本':'已收藏');
+  if(!needEnrich)return;
+  try{
+    const r=await enrich(base.ja,kind);
+    const upd={...item,ja:String(r?.ja||item.ja),kana:String(r?.kana||''),romaji:String(r?.romaji||''),zh:String(r?.zh||'')};
+    await putItem(kind,upd);
+  }catch(e){try{await putItem(kind,{...item,zh:''});}catch(_){}}
+}
+
+let undo=null,toastT=null;
+function toast(t,u){
+  $('toastT').textContent=t;undo=u||null;$('toastU').style.display=u?'inline':'none';
+  $('toast').style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').style.display='none';undo=null;},u?6000:2200);
+}
+$('toastU').addEventListener('click',()=>{const u=undo;undo=null;$('toast').style.display='none';if(u)u();});
+
+function view(){
+  const q=$('find').value.trim().toLowerCase();
+  return NB[tab].slice().sort((a,b)=>(b.t||0)-(a.t||0)).filter(x=>!q||[x.ja,x.kana,x.romaji,x.zh].join(' ').toLowerCase().includes(q));
+}
+function render(){
+  $('nW').textContent=NB.words.length;$('nS').textContent=NB.sents.length;
+  const L=$('list'),items=view();
+  L.className='list'+(tab==='sents'?' s':'');
+  if(!items.length){
+    L.innerHTML=`<div class="nbempty">${$('find').value.trim()?'没有找到匹配的内容。':tab==='words'?'生词本还是空的。在上面输入一个词，或者在朗读区选中一个词加进来。':'还没有收藏的句子。点朗读区句子后面的 ☆，或者翻译结果的「☆ 收藏」。'}</div>`;
+    return;
+  }
+  L.innerHTML=items.map(x=>`<div class="item" data-id="${esc(x.id)}">
+    <div class="ja" lang="ja">${rubyHTML(x.ja||'')}</div>
+    ${x.kana&&x.kana!==x.ja&&!(rubyOn&&rubyCache.has(x.ja))?`<div class="kana" lang="ja">${esc(x.kana)}</div>`:''}
+    ${x.romaji?`<div class="ro">${esc(x.romaji)}</div>`:''}
+    ${x.zh?`<div class="zh">${esc(x.zh)}</div>`:''}
+    <div class="acts"><button class="btn" data-a="say">▶ 朗读</button>${tab==='sents'?'<button class="btn" data-a="use">放入朗读框</button>':''}<button class="btn" data-a="del">删除</button></div>
+  </div>`).join('');
+  needRuby();
+}
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=b.closest('.item').dataset.id,kind=tab,item=NB[kind].find(x=>x.id===id);if(!item)return;
+  if(b.dataset.a==='say')sayList([item]);
+  else if(b.dataset.a==='use'){stop();txt.value=item.ja;update();txt.scrollIntoView({block:'center',behavior:'smooth'});}
+  else if(b.dataset.a==='del'){
+    const copy={...item};
+    delItem(kind,id).then(()=>toast('已删除',()=>putItem(kind,copy).catch(()=>{}))).catch(()=>toast('删除失败'));
+  }
+});
+function setTab(t){tab=t;$('tabW').setAttribute('aria-selected',t==='words');$('tabS').setAttribute('aria-selected',t==='sents');
+  $('addIn').placeholder=t==='words'?'输入日文单词（或中文词），自动查读音和意思':'输入一句日文（或中文），自动补读音和翻译';render();}
+$('tabW').addEventListener('click',()=>setTab('words'));
+$('tabS').addEventListener('click',()=>setTab('sents'));
+$('find').addEventListener('input',render);
+$('playAll').addEventListener('click',()=>sayList(view()));
+function addFromInput(){const v=$('addIn').value.trim();if(!v){$('addIn').focus();return;}$('addIn').value='';addItem(tab,{ja:v},true);}
+$('addBtn').addEventListener('click',addFromInput);
+$('addIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFromInput();}});
+
+// 选中词 → 生词本
+$('selWord').addEventListener('mousedown',e=>e.preventDefault());
+$('selWord').addEventListener('click',()=>{
+  let s='';
+  if(document.activeElement===txt||txt.selectionEnd>txt.selectionStart)s=txt.value.slice(txt.selectionStart,txt.selectionEnd);
+  if(!s.trim()){const sel=window.getSelection();if(sel&&sel.rangeCount){const f=sel.getRangeAt(0).cloneContents();f.querySelectorAll('rt').forEach(r=>r.remove());s=f.textContent;}}
+  s=s.replace(/[☆★\s]/g,'').trim();
+  if(!s){toast('请先用鼠标选中一个词');return;}
+  if(s.length>30){toast('选中的内容太长，请只选一个词');return;}
+  addItem('words',{ja:s},true);setTab('words');
+});
+$('outStar').addEventListener('click',()=>{if(!lastTr)return;addItem('sents',lastTr,false);$('outStar').textContent='★ 已收藏';});
+
+loadLocal();render();state('保存在本浏览器中（换浏览器或清除浏览数据会丢失）');
+
+// ---- 汉字注音（振り仮名）----
+const rubyFail=new Set();
+function repaint(){
+  update();if(playing)mark(idx);
+  render();
+  if(lastJa)$('outJa').innerHTML=rubyHTML(lastJa);
+}
+function needRuby(){if(!rubyOn)return;clearTimeout(rubyT);rubyT=setTimeout(fetchRuby,800);}
+function rubyMsg(t){$('rubyMsg').textContent=t;}
+async function fetchRuby(){
+  if(!rubyOn||rubyBusy)return;
+  const want=[...new Set([...sents,lastJa,...view().map(x=>x.ja)].filter(Boolean))].filter(s=>!rubyCache.has(s)&&!rubyFail.has(s));
+  if(!want.length)return;
+  rubyBusy=true;rubyMsg('正在加载词典（第一次约 2–5 秒）…');
+  try{
+    const tk=await tokenizer();
+    for(const s of want){try{rubyCache.set(s,rubySegs(tk,s));}catch(e){rubyFail.add(s);}}
+    rubyMsg('');repaint();
+  }catch(e){rubyMsg('词典加载失败，请刷新页面再试。');}
+  finally{rubyBusy=false;}
+}
+$('ruby').addEventListener('change',e=>{
+  rubyOn=e.target.checked;rubyFail.clear();rubyMsg('');
+  try{localStorage.setItem('jp-ruby-on',rubyOn?'1':'');}catch(_){}
+  repaint();if(rubyOn)fetchRuby();
+});
+try{if(localStorage.getItem('jp-ruby-on')){$('ruby').checked=true;rubyOn=true;}}catch(e){}
+$('find').addEventListener('input',needRuby);
+$('tabW').addEventListener('click',needRuby);$('tabS').addEventListener('click',needRuby);
+
+txt.value='今日はいい天気ですね。日本語の文章をここに貼り付けて、「朗読」ボタンを押してください。';
+update();
+}
+</script>
+</body>
+</html>
