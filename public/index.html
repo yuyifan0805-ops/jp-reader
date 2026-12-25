@@ -58,6 +58,10 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .samples .btn{min-height:40px;font-size:14px;padding:0 14px}
 .tr{margin-bottom:22px}
+.trh{display:flex;align-items:center;gap:10px}
+.swap{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--red);font-size:20px;cursor:pointer;line-height:1;transition:transform .2s}
+.swap:hover{transform:rotate(180deg)}
+.zhT{display:none;font-size:22px;font-weight:500;line-height:1.6;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
 .tr textarea{min-height:110px;font-size:17px}
 .tr select{width:auto;min-height:44px}
 .out{display:none;border-top:1px solid var(--line);padding:16px;background:var(--bg)}
@@ -71,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 </style>
 <main>
   <section>
-    <h2>中文 → 日文</h2>
+    <h2 class="trh"><span id="trL">中文</span><button class="swap" id="swap" title="切换翻译方向" aria-label="切换翻译方向">⇄</button><span id="trR">日文</span></h2>
     <div class="box tr" id="trBox">
       <textarea id="zh" lang="zh" placeholder="输入中文，例如：请问这附近有便利店吗？"></textarea>
       <div class="bar">
@@ -79,6 +83,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
       </div>
       <div class="msg" id="trMsg"></div>
       <div class="out" id="out">
+        <div class="zhT" id="outZh"></div>
         <div class="ja" id="outJa" lang="ja"></div>
         <div class="kana" id="outKana" lang="ja"></div>
         <div class="ro" id="outRo"></div>
@@ -359,12 +364,15 @@ async function translate(){
   if(busy)return;
   busy=true;trBtn.disabled=true;trBtn.innerHTML='<span class="spin"></span>翻译中';msg('');
   try{
-    lastJa=(await mt(src,'zh-CN|ja')).trim();
+    let zhOut='';
+    if(dir==='ja2zh'){lastJa=src;zhOut=(await mt(src,'ja|zh-CN')).trim();}
+    else lastJa=(await mt(src,'zh-CN|ja')).trim();
     const r=await reading(lastJa).catch(()=>({kana:'',romaji:''}));
+    $('outZh').textContent=zhOut;$('outZh').style.display=zhOut?'block':'none';
     $('outJa').innerHTML=rubyHTML(lastJa);
     $('outKana').textContent=r.kana;
     $('outRo').textContent=r.romaji;
-    lastTr={ja:lastJa,kana:r.kana,romaji:r.romaji,zh:src};
+    lastTr={ja:lastJa,kana:r.kana,romaji:r.romaji,zh:zhOut||src};
     $('outStar').textContent='☆ 收藏';
     out.style.display='block';
     needRuby();
@@ -372,6 +380,26 @@ async function translate(){
   finally{busy=false;trBtn.disabled=false;trBtn.textContent='翻译';}
 }
 trBtn.addEventListener('click',translate);
+
+let dir='zh2ja';
+function setDir(d){
+  dir=d;const j=d==='ja2zh';
+  $('trL').textContent=j?'日文':'中文';$('trR').textContent=j?'中文':'日文';
+  zh.lang=j?'ja':'zh';
+  zh.placeholder=j?'输入日文，例如：駅はどこですか？':'输入中文，例如：请问这附近有便利店吗？';
+  if($('tone'))$('tone').style.display=j?'none':'';
+  $('outPlay').textContent=j?'▶ 朗读日文':'▶ 朗读译文';
+  try{localStorage.setItem('jp-trdir',d);}catch(e){}
+}
+$('swap').addEventListener('click',()=>{
+  if(busy)return;
+  const had=out.style.display==='block';
+  const res=dir==='zh2ja'?lastJa:(lastTr?.zh||'');
+  setDir(dir==='zh2ja'?'ja2zh':'zh2ja');
+  out.style.display='none';msg('');
+  if(had&&res){zh.value=res;translate();}else zh.focus();
+});
+try{if(localStorage.getItem('jp-trdir')==='ja2zh')setDir('ja2zh');}catch(e){}
 zh.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.stopPropagation();translate();}});
 $('outUse').addEventListener('click',()=>{stop();txt.value=lastJa;update();txt.scrollIntoView({block:'center',behavior:'smooth'});});
 $('outPlay').addEventListener('click',()=>{stop();txt.value=lastJa;update();play(0);});
